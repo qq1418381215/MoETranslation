@@ -1,0 +1,130 @@
+# 训练配置 - 多语言到英文翻译
+
+# 数据配置
+data:
+  max_len: 128
+  batch_size: 64  # GPU上可以用更大的batch
+  num_workers: 4  # CPU上可以设为0避免多进程问题
+  
+  # 数据分割
+  train_split: 0.9  # 90% 训练集
+  val_split: 0.1    # 10% 验证集
+  use_validation: true  # 是否使用验证集
+  
+  # 数据根目录
+  data_dir: ./dataset
+  
+  # 源语言列表（热插拔：可动态添加）
+  source_languages:
+    - ja  # 日语
+    - zh  # 中文
+  
+  # 目标语言（固定为英语）
+  target_language: en
+  
+  # 多任务采样策略
+  sampling_strategy: proportional  # 可选: proportional, uniform, temperature
+  temperature: 1.0  # 温度采样的温度参数
+  
+  # 是否添加语言标识token
+  add_lang_token: true
+  
+  # 数据路径配置（按语言对）
+  tasks:
+    - name: ja2en
+      src_lang: ja
+      tgt_lang: en
+      train_src: dataset/opus100_en_ja/train.ja
+      train_tgt: dataset/opus100_en_ja/train.en
+      val_src: dataset/opus100_en_ja/validation.ja
+      val_tgt: dataset/opus100_en_ja/validation.en
+      test_src: dataset/opus100_en_ja/test.ja
+      test_tgt: dataset/opus100_en_ja/test.en
+    
+    - name: zh2en
+      src_lang: zh
+      tgt_lang: en
+      train_src: dataset/opus100_en_zh/train.zh
+      train_tgt: dataset/opus100_en_zh/train.en
+      val_src: dataset/opus100_en_zh/validation.zh
+      val_tgt: dataset/opus100_en_zh/validation.en
+      test_src: dataset/opus100_en_zh/test.zh
+      test_tgt: dataset/opus100_en_zh/test.en
+
+# 词汇表配置
+vocab:
+  # 共享源语言词汇表（日语+中文）
+  shared_src_vocab: vocab/shared_src_vocab.json
+  # 目标语言（英语）词汇表
+  tgt_vocab: vocab/en_vocab.json
+  # 词汇表大小
+  max_vocab_size: 50000
+  min_freq: 2
+
+# 优化器配置
+optimizer:
+  type: adam  # 可选: adam, adamw, sgd
+  lr: 0.0001
+  betas: [0.9, 0.98]
+  eps: 0.000000001  # 1e-9
+  weight_decay: 0.0001
+
+# 学习率调度器
+scheduler:
+  type: ReduceLROnPlateau  # 可选: warmup_cosine, linear, constant, ReduceLROnPlateau
+  warmup_steps: 4000
+  total_steps: 100000
+  # ReduceLROnPlateau参数
+  reduce_lr:
+    mode: min
+    factor: 0.5  # 每次减半
+    patience: 3  # 3个epoch无改善则降低
+    min_lr: 0.000001  # 最小学习率
+
+# 损失函数配置
+loss:
+  label_smoothing: 0.1
+  aux_loss_weight: 0.01  # MoE辅助损失权重
+
+# 训练参数
+training:
+  num_epochs: 50
+  grad_clip: 1.0
+  log_interval: 100
+  save_every: 1  # 每个epoch都保存
+  max_checkpoints: 50  # 保留50个检查点（防止最佳模型丢失）
+  save_dir: ./checkpoints
+  use_tensorboard: true
+  tensorboard_dir: ./runs
+  
+  # Early Stopping
+  early_stopping:
+    enabled: true
+    patience: 5  # 5个epoch无改善则停止
+    min_delta: 0.001  # 最小改善幅度
+    warmup_epochs: 3  # 前3个epoch不检查
+  
+  # 设备
+  device: cuda  # 或 cpu
+  mixed_precision: false  # 是否使用混合精度训练
+  
+  # 分布式训练（可选）
+  distributed: false
+  world_size: 1
+  local_rank: 0
+
+# 评估配置
+evaluation:
+  eval_every: 1  # 每隔多少epoch评估一次
+  generate_samples: true  # 是否生成翻译样本
+  num_samples: 5  # 生成样本数量
+  beam_size: 4  # beam search的beam大小
+
+# 生成配置
+generation:
+  max_len: 100
+  temperature: 1.0
+  top_k: null
+  top_p: null
+  bos_idx: 1
+  eos_idx: 2

@@ -1,0 +1,114 @@
+# 多语言MoE翻译任务配置
+# 支持多个语言对同时训练
+
+task:
+  name: multilang_moe
+  description: "多语言到英文翻译 - MoE版本"
+  source_languages: [ja, zh]
+  target_language: en
+  task_type: multi_translation
+
+# 数据配置
+data:
+  # 数据路径映射
+  tasks:
+    - name: ja2en
+      train_src: dataset/opus100_en_ja/train.ja
+      train_tgt: dataset/opus100_en_ja/train.en
+    - name: zh2en
+      train_src: dataset/cleaned/zh2en/train.zh
+      train_tgt: dataset/cleaned/zh2en/train.en
+  
+  # 数据参数
+  max_length: 128
+  batch_size: 32
+  num_workers: 4
+  
+  # 数据分割
+  train_split: 0.9
+  val_split: 0.1
+  use_validation: true
+  
+  # 多任务采样
+  sampling_strategy: proportional
+  temperature: 1.0
+  
+  # 预处理
+  cache_dir: cache/multilang_moe
+  add_lang_token: true
+
+# 词汇表配置
+vocab:
+  vocab_path: vocab/shared_vocab.json
+  max_vocab_size: 50000
+  min_freq: 2
+
+# MoE模型配置
+model:
+  type: moe_transformer
+  
+  d_model: 512
+  num_encoder_layers: 6
+  num_decoder_layers: 6
+  num_heads: 8
+  d_ff: 2048
+  
+  dropout: 0.1
+  max_seq_len: 512
+  pad_idx: 0
+  
+  pre_norm: true
+  share_embeddings: false
+  tie_output_weights: true
+  num_languages: 2
+
+# 注意力配置
+attention:
+  type: multi_head_attention
+  use_rope: true
+  rope_config:
+    max_seq_len: 2048
+    base: 10000
+
+# MoE配置
+moe:
+  num_experts: 4
+  top_k: 2
+  capacity_factor: 1.25
+  drop_tokens: false
+  num_tasks: 2
+  aux_loss_weight: 0.01
+
+# 其他配置同zh2en_large...
+optimizer:
+  type: adamw
+  lr: 0.0001
+  betas: [0.9, 0.98]
+  eps: 1.0e-9
+  weight_decay: 0.01
+
+scheduler:
+  type: ReduceLROnPlateau
+  reduce_lr:
+    mode: min
+    factor: 0.5
+    patience: 3
+    min_lr: 1.0e-6
+
+training:
+  num_epochs: 50
+  grad_clip: 1.0
+  log_interval: 100
+  save_dir: checkpoints/multilang_moe
+  max_checkpoints: 50
+  
+  early_stopping:
+    enabled: true
+    patience: 5
+    min_delta: 0.001
+    warmup_epochs: 3
+  
+  use_tensorboard: true
+  tensorboard_dir: runs/multilang_moe
+  device: cuda
+

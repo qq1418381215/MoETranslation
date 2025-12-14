@@ -1,0 +1,111 @@
+# MoE Transformer 多语言翻译模型配置
+# 支持日语、中文等多种语言翻译到英文
+
+# 模型基本参数
+model:
+  type: moe_transformer  # 可选: moe_transformer, multilang_moe_transformer, standard_transformer
+  src_vocab_size: 50000  # 共享源语言词汇表大小
+  tgt_vocab_size: 50000  # 目标语言（英语）词汇表大小
+  d_model: 256  # 模型维度
+  num_encoder_layers: 3  # Encoder层数
+  num_decoder_layers: 3  # Decoder层数
+  num_heads: 8
+  d_ff: 1024  # 前馈网络维度
+  dropout: 0.1
+  max_seq_len: 512
+  pad_idx: 0
+  share_embeddings: false  # 是否共享源和目标embedding（多语言场景通常不共享）
+  tie_output_weights: true  # 是否tie embedding和输出层权重
+  pre_norm: true  # Pre-LN vs Post-LN
+  num_languages: 2  # 支持的源语言数量
+
+# 注意力配置（使用RoPE）
+attention:
+  type: multi_head_attention
+  use_rope: true  # 使用旋转位置编码
+  rope_config:
+    max_seq_len: 2048
+    base: 10000
+
+# 位置编码配置（如果不使用RoPE）
+position_encoding:
+  type: sinusoidal
+  max_seq_len: 512
+  dropout: 0.1
+
+# Encoder前馈网络配置（MoE）
+# MoE让不同语言可以激活不同的专家
+encoder_feedforward:
+  type: moe
+  num_experts: 4  # 专家数量，建议 >= 语言数量 * 2
+  top_k: 2  # 每个token激活的专家数
+  capacity_factor: 1.25
+  drop_tokens: false
+  num_tasks: 2  # 任务/语言数量
+
+# Decoder前馈网络配置（MoE）
+decoder_feedforward:
+  type: moe
+  num_experts: 4
+  top_k: 2
+  capacity_factor: 1.25
+  drop_tokens: false
+  num_tasks: 2
+
+# 归一化层配置
+norm:
+  type: layer_norm  # 可选: layer_norm, rms_norm
+
+# 语言配置 - 多语言到英文翻译
+languages:
+  # 源语言列表
+  source_languages:
+    - code: ja
+      name: Japanese
+      task_id: 0
+      token: "<ja>"
+    
+    - code: zh
+      name: Chinese
+      task_id: 1
+      token: "<zh>"
+  
+  # 目标语言（固定为英语）
+  target_language:
+    code: en
+    name: English
+    token: "<en>"
+
+# 热插拔配置
+hotplug:
+  enabled: true
+  # 预留的语言槽位（可动态添加）
+  reserved_languages:
+    - code: ko
+      name: Korean
+      task_id: 2
+      token: "<ko>"
+    
+    - code: de
+      name: German
+      task_id: 3
+      token: "<de>"
+    
+    - code: fr
+      name: French
+      task_id: 4
+      token: "<fr>"
+
+# 任务配置（用于MoE路由）
+tasks:
+  - name: ja2en  # 日语到英语
+    task_id: 0
+    src_lang: ja
+    tgt_lang: en
+    description: Japanese to English translation
+  
+  - name: zh2en  # 中文到英语
+    task_id: 1
+    src_lang: zh
+    tgt_lang: en
+    description: Chinese to English translation

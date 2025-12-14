@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Training
+checkpoints/
+!checkpoints/.gitkeep
+runs/
+*.tfevents.*
+logs/
+!logs/.gitkeep
+
+# Data
+dataset/
+cache/
+*.pkl
+*.h5
+
+# System
+.DS_Store
+Thumbs.db
+
+# Misc
+*.log
+*.bak
+*.tmp
+
+# Large files (vocab files might be large)
+vocab/*.json
+!vocab/.gitkeep
+
+# Test outputs
+test_output.log
+test_results.txt
+
+# Data analysis outputs
+data_analysis_*.json
+
+# Keep directory structure
+!cache/.gitkeep
+!checkpoints/.gitkeep
+!logs/.gitkeep
+!runs/.gitkeep
+!vocab/.gitkeep

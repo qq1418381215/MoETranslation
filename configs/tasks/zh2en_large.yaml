@@ -1,0 +1,123 @@
+# 中文→英文翻译任务配置 - 大模型版本
+# 专注于单一语言对，使用更大的模型
+
+task:
+  name: zh2en_large
+  description: "中文到英文翻译 - 大模型"
+  source_language: zh
+  target_language: en
+  task_type: translation
+
+# 数据配置
+data:
+  # 清洗后的数据
+  train_src: dataset/cleaned/zh2en/train.zh
+  train_tgt: dataset/cleaned/zh2en/train.en
+  
+  # 数据参数
+  max_length: 128
+  batch_size: 32  # 大模型可能需要减小batch size
+  num_workers: 4
+  
+  # 数据分割
+  train_split: 0.9
+  val_split: 0.1
+  use_validation: true
+  
+  # 预处理
+  cache_dir: cache/zh2en_large
+  add_lang_token: true
+  
+# 词汇表配置
+vocab:
+  vocab_path: vocab/zh2en_vocab.json
+  max_vocab_size: 50000
+  min_freq: 2
+  
+# 大模型配置
+model:
+  type: transformer  # 不使用MoE，单一任务不需要
+  
+  # 更大的模型尺寸
+  d_model: 512  # 从256增加到512
+  num_encoder_layers: 6  # 从3增加到6
+  num_decoder_layers: 6  # 从3增加到6
+  num_heads: 8
+  d_ff: 2048  # 从1024增加到2048
+  
+  dropout: 0.1
+  max_seq_len: 512
+  pad_idx: 0
+  
+  # 位置编码
+  position_encoding: sinusoidal
+  
+  # Transformer标准配置
+  pre_norm: true
+  share_embeddings: false
+  tie_output_weights: true
+
+# 注意力配置
+attention:
+  type: multi_head_attention
+  use_rope: false  # 大模型使用标准位置编码更稳定
+  dropout: 0.1
+
+# 优化器配置
+optimizer:
+  type: adamw
+  lr: 0.0001
+  betas: [0.9, 0.98]
+  eps: 1.0e-9
+  weight_decay: 0.01
+  
+# 学习率调度
+scheduler:
+  type: ReduceLROnPlateau
+  reduce_lr:
+    mode: min
+    factor: 0.5
+    patience: 3
+    min_lr: 1.0e-6
+    verbose: true
+
+# 损失函数
+loss:
+  type: label_smoothing
+  label_smoothing: 0.1
+  
+# 训练参数
+training:
+  num_epochs: 50
+  grad_clip: 1.0
+  log_interval: 100
+  save_dir: checkpoints/zh2en_large
+  max_checkpoints: 50
+  
+  # Early Stopping
+  early_stopping:
+    enabled: true
+    patience: 5
+    min_delta: 0.001
+    warmup_epochs: 3
+  
+  # TensorBoard
+  use_tensorboard: true
+  tensorboard_dir: runs/zh2en_large
+  
+  # 设备
+  device: cuda
+  mixed_precision: false
+
+# 评估配置
+evaluation:
+  eval_every: 1
+  generate_samples: true
+  num_samples: 10
+  
+# 生成配置
+generation:
+  max_len: 128
+  beam_size: 4
+  temperature: 1.0
+
